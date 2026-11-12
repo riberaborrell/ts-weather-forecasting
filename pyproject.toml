@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ts-weather-forecasting"
+description = "24h temperature forecasting for Regensburg from DWD hourly data."
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [
+    {name = "Enric Ribera Borrell", email = "ribera.borrell@gmail.com"}
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+]
+requires-python = ">=3.11"
+dependencies = [
+    "tyro",
+    "matplotlib>=3.8",
+    "optuna>=3.5",
+    "pandas>=2.2",
+    "pyarrow>=15",
+    "requests>=2.31",
+    "rich>=13",
+    "typer>=0.12",
+    "xgboost>=2.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8",
+    "ruff>=0.5",
+]
+
+[project.urls]
+Homepage = "https://github.com/riberaborrell/ts-weather-forecasting"
+"Bug Tracker" = "https://github.com/riberaborrell/quantum-rl-jax/ts-weather-forecasting"
+
+[tool.setuptools.dynamic]
+version = { file = "VERSION" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
