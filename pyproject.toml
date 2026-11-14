@@ -1,12 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ts-weather-forecasting"
+dynamic = ["version"]
 description = "24h temperature forecasting for Regensburg from DWD hourly data."
 readme = "README.md"
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     {name = "Enric Ribera Borrell", email = "ribera.borrell@gmail.com"}
 ]
@@ -15,16 +17,18 @@ classifiers = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "tyro",
+    "tyro>=0.8",
     "matplotlib>=3.8",
     "optuna>=3.5",
     "pandas>=2.2",
     "pyarrow>=15",
     "requests>=2.31",
     "rich>=13",
-    "typer>=0.12",
     "xgboost>=2.0",
 ]
+
+[project.scripts]
+fetch_data = "ts_weather_forecasting.cli:fetch_data_main"
 
 [project.optional-dependencies]
 test = [
@@ -34,7 +38,7 @@ test = [
 
 [project.urls]
 Homepage = "https://github.com/riberaborrell/ts-weather-forecasting"
-"Bug Tracker" = "https://github.com/riberaborrell/quantum-rl-jax/ts-weather-forecasting"
+"Bug Tracker" = "https://github.com/riberaborrell/ts-weather-forecasting/issues"
 
 [tool.setuptools.dynamic]
 version = { file = "VERSION" }
