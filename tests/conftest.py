@@ -22,6 +22,12 @@ def synthetic_dataset(
     return data.build_dataset(raw)
 
 
+def hourly(values: np.ndarray, start: str = "2010-01-01") -> pd.Series:
+    """A raw hourly series with the given values, in the format of the DWD data."""
+    index = pd.date_range(start, periods=len(values), freq="h", tz="UTC", name="time")
+    return pd.Series(values, index=index, name="temperature_raw", dtype=float)
+
+
 @pytest.fixture
 def dataset() -> pd.DataFrame:
     return synthetic_dataset()

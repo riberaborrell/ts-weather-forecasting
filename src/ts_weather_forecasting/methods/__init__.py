@@ -1,11 +1,13 @@
 """Forecasting methods, one module each, and the registry of the methods in use."""
 
 from ts_weather_forecasting.core import Method
+from ts_weather_forecasting.methods.autoregressive import Autoregressive
 from ts_weather_forecasting.methods.climatology import Climatology
 from ts_weather_forecasting.methods.persistence import Persistence
 from ts_weather_forecasting.methods.ridge import RidgeRegression
 
 # Name → class, in the order of the output columns.
 METHODS: dict[str, type[Method]] = {
-    method.name: method for method in [Persistence, Climatology, RidgeRegression]
+    method.name: method
+    for method in [Persistence, Climatology, RidgeRegression, Autoregressive]
 }
