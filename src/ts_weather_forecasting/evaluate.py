@@ -15,18 +15,14 @@ from rich.console import Console
 from rich.table import Table
 
 from ts_weather_forecasting import data
-from ts_weather_forecasting.baseline import Climatology, Persistence
 from ts_weather_forecasting.core import (
     EARLIEST_T0,
-    Method,
     is_real_observation,
     latest_t0,
     run_at,
     scores,
 )
-
-# Moves to the method registry in `methods/__init__.py` (WP4).
-METHODS: list[type[Method]] = [Persistence, Climatology]
+from ts_weather_forecasting.methods import METHODS
 
 
 def present_times(
@@ -68,9 +64,9 @@ def evaluate(
         f"to {times[-1]:%Y-%m-%d %H:%M} UTC"
     )
     rows, pooled = [], {}
-    for method_class in METHODS:
-        runs = [run_at(method_class(), dataset, t0) for t0 in times]
-        name = runs[0].name
+    for name, method_class in METHODS.items():
+        with console.status(f"Running {name}"):
+            runs = [run_at(method_class(), dataset, t0) for t0 in times]
         rows += [
             {
                 "method": name,
