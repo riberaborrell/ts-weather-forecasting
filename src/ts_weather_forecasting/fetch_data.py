@@ -1,4 +1,7 @@
-"""Command line entry points."""
+"""Download the DWD data of Regensburg once and build the cleaned dataset.
+
+Run with `python -m ts_weather_forecasting.fetch_data` from the repository root.
+"""
 
 from pathlib import Path
 
@@ -21,5 +24,5 @@ def fetch_data(data_dir: Path = Path("data"), force: bool = False) -> None:
     print(data.report(dataset))
 
 
-def fetch_data_main() -> None:
-    tyro.cli(fetch_data)
+if __name__ == "__main__":
+    tyro.cli(fetch_data, prog="python -m ts_weather_forecasting.fetch_data")

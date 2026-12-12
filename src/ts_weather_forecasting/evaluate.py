@@ -4,7 +4,7 @@ At each present time `t0`, each method is trained from scratch on the data up to
 `t0` and evaluated on the 30 days after `t0` (see `core.run_at`). The scores are
 pooled over all present times, giving typical scores for the README.
 
-Run with `python -m ts_weather_forecasting.evaluate`.
+Run with `python -m ts_weather_forecasting.evaluate` from the repository root.
 """
 
 from pathlib import Path
@@ -112,4 +112,4 @@ def evaluate(
 
 
 if __name__ == "__main__":
-    tyro.cli(evaluate)
+    tyro.cli(evaluate, prog="python -m ts_weather_forecasting.evaluate")

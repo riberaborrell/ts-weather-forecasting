@@ -27,9 +27,6 @@ dependencies = [
     "xgboost>=2.0",
 ]
 
-[project.scripts]
-fetch_data = "ts_weather_forecasting.cli:fetch_data_main"
-
 [project.optional-dependencies]
 test = [
     "pytest>=8",
