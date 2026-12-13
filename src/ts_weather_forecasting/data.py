@@ -11,6 +11,7 @@ BASE_URL = (
     "https://opendata.dwd.de/climate_environment/CDC/observations_germany"
     "/climate/hourly/air_temperature"
 )
+STATION = "Regensburg (04104)"
 RECENT_ZIP = "stundenwerte_TU_04104_akt.zip"
 DATASET_NAME = "regensburg_hourly.parquet"
 

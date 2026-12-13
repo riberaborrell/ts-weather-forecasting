@@ -29,9 +29,9 @@ from ts_weather_forecasting.core import (
     run_at,
     scores,
 )
+from ts_weather_forecasting.data import STATION
 from ts_weather_forecasting.methods import METHODS
 
-STATION = "Regensburg (04104)"
 TIME_FORMAT = "%Y-%m-%d %H:%M"
 # Hours of observations shown before the present time in the plots.
 PLOT_HISTORY_HOURS = 48
@@ -39,6 +39,8 @@ PLOT_HISTORY_HOURS = 48
 # a fixed slot per method keeps its color when other methods are left out.
 METHOD_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
 OBSERVED_COLOR = "#1f1f1f"
+PRESENT_TIME_COLOR = "#9c9c9c"
+ISSUE_TIME_COLOR = "#c8c8c8"
 
 
 def run_methods(
@@ -147,22 +149,14 @@ def evaluation_series(run: Run) -> pd.Series:
     return values.reindex(pd.date_range(run.t0 + HOUR, last, freq="h"))
 
 
-def _save_plot(
-    observed: pd.Series,
-    forecasts: dict[str, pd.Series],
-    t0: pd.Timestamp,
-    title: str,
-    path: Path,
-    linewidth: float,
-    date_format: str = "%d %b\n%H:%M",
-    ticks: pd.DatetimeIndex | None = None,
-) -> None:
-    """Draw the observations and one line per method, mark `t0`, and save a PNG."""
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.dates import DateFormatter
+def _method_color(name: str) -> str:
+    return METHOD_COLORS[list(METHODS).index(name) % len(METHOD_COLORS)]
 
-    figure, axes = plt.subplots(figsize=(12, 5), layout="constrained")
+
+def _draw(
+    axes, observed: pd.Series, forecasts: dict[str, pd.Series], linewidth: float
+) -> None:
+    """Draw the observations and one line per method."""
     axes.plot(
         observed.index,
         observed,
@@ -174,64 +168,129 @@ def _save_plot(
         axes.plot(
             values.index,
             values,
-            color=METHOD_COLORS[list(METHODS).index(name) % len(METHOD_COLORS)],
+            color=_method_color(name),
             linewidth=linewidth,
             label=name,
         )
-    axes.axvline(t0, color="#9c9c9c", linewidth=1, linestyle="--")
-    axes.annotate(
-        "present time",
-        (t0, 1),
-        xycoords=("data", "axes fraction"),
-        xytext=(4, -4),
-        textcoords="offset points",
-        va="top",
-        color="#5f5f5f",
-        fontsize=9,
-    )
-    axes.set_title(title, loc="left", fontsize=12)
-    axes.set_ylabel("temperature (°C)")
-    if ticks is not None:
-        axes.set_xticks(ticks)
-    axes.xaxis.set_major_formatter(DateFormatter(date_format, tz="UTC"))
+
+
+def _mark_present_time(axes, t0: pd.Timestamp, label: bool = True) -> None:
+    axes.axvline(t0, color=PRESENT_TIME_COLOR, linewidth=1, linestyle="--")
+    if label:
+        axes.annotate(
+            "present time",
+            (t0, 1),
+            xycoords=("data", "axes fraction"),
+            xytext=(4, -4),
+            textcoords="offset points",
+            va="top",
+            color="#5f5f5f",
+            fontsize=9,
+        )
+
+
+def _style(axes, ylabel: str = "temperature (°C)") -> None:
+    axes.set_ylabel(ylabel)
     axes.grid(axis="y", color="#e5e5e5", linewidth=0.8)
     axes.spines[["top", "right"]].set_visible(False)
-    axes.legend(frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
-    figure.savefig(path, dpi=150)
-    plt.close(figure)
 
 
 def plot_forecast(
     dataset: pd.DataFrame, table: pd.DataFrame, t0: pd.Timestamp, path: Path
 ) -> None:
     """Save a PNG of the observations around `t0` and the forecast of each method."""
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.dates import DateFormatter
+
     observed = dataset["temperature_raw"].loc[
         t0 - PLOT_HISTORY_HOURS * HOUR : table.index[-1]
     ]
     forecasts = {name: table[name] for name in table.columns.drop("observed")}
-    title = f"{STATION}: 24h forecasts at {t0:{TIME_FORMAT}} UTC"
-    _save_plot(observed, forecasts, t0, title, path, linewidth=2)
+    figure, axes = plt.subplots(figsize=(12, 5), layout="constrained")
+    _draw(axes, observed, forecasts, linewidth=2)
+    _mark_present_time(axes, t0)
+    _style(axes)
+    axes.set_title(
+        f"{STATION}: 24h forecasts at {t0:{TIME_FORMAT}} UTC", loc="left", fontsize=12
+    )
+    axes.xaxis.set_major_formatter(DateFormatter("%d %b\n%H:%M", tz="UTC"))
+    axes.legend(frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
+    figure.savefig(path, dpi=150)
+    plt.close(figure)
 
 
 def plot_evaluation(
     dataset: pd.DataFrame, runs: dict[str, Run], window_days: int, path: Path
 ) -> None:
-    """Save a PNG of the daily forecasts of each method over the evaluation window."""
+    """Save a PNG of the daily forecasts over the evaluation window, a panel per method.
+
+    Each panel shows one method's daily 24h forecasts joined into one line, with a
+    dotted line at every issue time: the line is a sequence of separate 24h
+    forecasts, each from the observations up to its issue time, not one long
+    forecast.
+    """
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.dates import DateFormatter
+    from matplotlib.lines import Line2D
+
     forecasts = {name: evaluation_series(run) for name, run in runs.items()}
     first = next(iter(forecasts.values()))
     t0 = first.index[0] - HOUR
     observed = dataset["temperature_raw"].loc[
         t0 - PLOT_HISTORY_HOURS * HOUR : first.index[-1]
     ]
-    title = (
+    figure, panels = plt.subplots(
+        len(runs),
+        figsize=(12, 1.2 + 2.2 * len(runs)),
+        sharex=True,
+        sharey=True,
+        squeeze=False,
+        layout="constrained",
+    )
+    for row, (name, run) in enumerate(runs.items()):
+        axes = panels[row, 0]
+        _draw(axes, observed, {name: forecasts[name]}, linewidth=1.2)
+        for issue_time in run.forecasts.index.drop(t0, errors="ignore"):
+            axes.axvline(
+                issue_time, color=ISSUE_TIME_COLOR, linewidth=0.8, linestyle=":"
+            )
+        _mark_present_time(axes, t0, label=row == 0)
+        _style(axes, ylabel="°C")
+        axes.set_title(
+            f"{name}: MAE {scores(run.errors)['mae']:.2f} °C",
+            loc="left",
+            fontsize=10,
+            color=_method_color(name),
+        )
+    panels[0, 0].legend(
+        handles=[
+            Line2D([], [], color=OBSERVED_COLOR, linewidth=1.2, label="observed"),
+            Line2D([], [], color="#7f7f7f", linewidth=1.2, label="method forecast"),
+            Line2D(
+                [], [], color=ISSUE_TIME_COLOR, linestyle=":", label="new 24h forecast"
+            ),
+        ],
+        frameon=False,
+        loc="upper left",
+        bbox_to_anchor=(1, 1),
+    )
+    figure.suptitle(
         f"{STATION}: 24h forecasts issued daily at {t0:%H:%M} UTC over the "
-        f"{window_days} days after {t0:{TIME_FORMAT}} UTC, models trained at t0"
+        f"{window_days} days after {t0:{TIME_FORMAT}} UTC, models trained at t0",
+        x=0.01,
+        ha="left",
+        fontsize=12,
     )
     # Evenly spaced midnights: automatic ticks restart at each month and crowd there.
-    ticks = pd.date_range(observed.index[0].ceil("D"), observed.index[-1], freq="3D")
-    _save_plot(
-        observed, forecasts, t0, title, path, 1.2, date_format="%d %b", ticks=ticks
+    axes = panels[-1, 0]
+    axes.set_xticks(
+        pd.date_range(observed.index[0].ceil("D"), observed.index[-1], freq="3D")
     )
+    axes.xaxis.set_major_formatter(DateFormatter("%d %b", tz="UTC"))
+    figure.savefig(path, dpi=150)
+    plt.close(figure)
 
 
 def selected_methods(methods: Sequence[str], excluded: Sequence[str]) -> list[str]:
@@ -276,8 +335,9 @@ def forecast(
         methods: Methods to run, in the order of the output columns.
         methods_excluded: Methods to leave out of `methods`.
         data_dir: Folder of the dataset (built by `fetch_data` if missing).
-        plot: Save the plots `forecast.png` (the 24h forecast at t0) and
-            `evaluation.png` (the daily forecasts over the evaluation window).
+        plot: Save the plots `24h-forecast.png` (the 24h forecast at t0) and
+            `evaluation.png` (the daily forecasts over the evaluation window, one
+            panel per method).
         plot_dir: Folder of the plots, created if missing.
 
     Returns:
@@ -312,9 +372,9 @@ def forecast(
     _print_accuracy(console, accuracy_table(runs), t0, window_days)
     if plot:
         plot_dir.mkdir(parents=True, exist_ok=True)
-        plot_forecast(dataset, table, t0, plot_dir / "forecast.png")
+        plot_forecast(dataset, table, t0, plot_dir / "24h-forecast.png")
         plot_evaluation(dataset, runs, window_days, plot_dir / "evaluation.png")
-        console.print(f"Plots saved in {plot_dir}: forecast.png, evaluation.png")
+        console.print(f"Plots saved in {plot_dir}: 24h-forecast.png, evaluation.png")
     return runs
 
 

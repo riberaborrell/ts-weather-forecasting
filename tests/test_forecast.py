@@ -137,8 +137,8 @@ def test_plot_saves_both_plots_with_fixed_names(data_dir, tmp_path):
         plot_dir=plot_dir,
     )
     assert sorted(path.name for path in plot_dir.iterdir()) == [
+        "24h-forecast.png",
         "evaluation.png",
-        "forecast.png",
     ]
     for path in plot_dir.iterdir():
         assert path.read_bytes().startswith(b"\x89PNG")

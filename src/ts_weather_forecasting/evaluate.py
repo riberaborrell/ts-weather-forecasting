@@ -22,6 +22,7 @@ from ts_weather_forecasting.core import (
     run_at,
     scores,
 )
+from ts_weather_forecasting.forecast import selected_methods
 from ts_weather_forecasting.methods import METHODS
 
 
@@ -43,13 +44,16 @@ def present_times(
 def evaluate(
     data_dir: Path = Path("data"),
     step_months: int = 3,
+    methods_excluded: tuple[str, ...] = ("lstm",),
     output: Path = Path("data/evaluation.csv"),
 ) -> pd.DataFrame:
-    """Run every method at every present time and print the pooled scores.
+    """Run the methods at every present time and print the pooled scores.
 
     Args:
         data_dir: Folder of the dataset (built by `fetch_data` if missing).
         step_months: Months between consecutive present times.
+        methods_excluded: Methods to leave out; the LSTM by default, as training it
+            at every present time takes too long.
         output: CSV file for the scores of every run.
 
     Returns:
@@ -64,9 +68,9 @@ def evaluate(
         f"to {times[-1]:%Y-%m-%d %H:%M} UTC"
     )
     rows, pooled = [], {}
-    for name, method_class in METHODS.items():
+    for name in selected_methods(tuple(METHODS), methods_excluded):
         with console.status(f"Running {name}"):
-            runs = [run_at(method_class(), dataset, t0) for t0 in times]
+            runs = [run_at(METHODS[name](), dataset, t0) for t0 in times]
         rows += [
             {
                 "method": name,
