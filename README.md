@@ -158,7 +158,7 @@ Options:
 
 
 ### Evaluate all methods
-To compare the methods over many present times, `evaluate` runs every method at 80 present times (the 1st of every 3rd month, 2007–2026) and saves every run in `data/evaluation.csv` (the pooled scores are in [METHODS_REPORT.md](METHODS_REPORT.md)):
+To compare the methods over many present times, `evaluate` runs every method at 80 present times (the 1st of every 3rd month, 2007–2026) and saves every run in `data/evaluation.csv`:
 
 ```
 python -m ts_weather_forecasting.evaluate                      # every 3 months, without the LSTM
