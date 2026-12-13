@@ -24,6 +24,7 @@ dependencies = [
     "requests>=2.31",
     "rich>=13",
     "scikit-learn>=1.4",
+    "torch>=2.5",
     "xgboost>=2.0",
 ]
 
