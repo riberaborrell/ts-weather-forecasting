@@ -36,7 +36,6 @@ PATIENCE = 3
 TRAINING_YEARS = 5
 TRAINING_STEP_HOURS = 2
 VALIDATION_DAYS = 60
-SEED = 0
 
 torch.set_num_threads(1)
 
@@ -80,11 +79,15 @@ class LSTM:
     trained on the windows of the `TRAINING_YEARS` years before, and the weights of
     the epoch with the lowest error on the windows issued in the held-out days are
     kept. There is no refit on all data, which would double the training time.
+
+    Args:
+        seed: Seed for the initial weights and the order of the training windows.
     """
 
     name = "lstm"
 
-    def __init__(self) -> None:
+    def __init__(self, seed: int = 0) -> None:
+        self.seed = seed
         self.climatology: np.ndarray | None = None
         self.scale: float | None = None
         self.network: _Network | None = None
@@ -132,7 +135,9 @@ class LSTM:
 
         inputs = torch.from_numpy(np.nan_to_num(inputs))
         targets = torch.from_numpy(np.nan_to_num(targets))
-        self.network, self.epochs = _train(inputs, targets, training, validation)
+        self.network, self.epochs = _train(
+            inputs, targets, training, validation, self.seed
+        )
         return self
 
     def predict(self, view: DataView) -> np.ndarray:
@@ -162,18 +167,19 @@ def _train(
     targets: torch.Tensor,
     training: np.ndarray,
     validation: np.ndarray,
+    seed: int,
 ) -> tuple[_Network, int]:
     """Train with Adam on the MSE, early-stopped on the validation windows.
 
     Returns:
         The network with the weights of the best validation epoch, and that epoch.
     """
-    torch.manual_seed(SEED)
+    torch.manual_seed(seed)
     network = _Network(inputs.shape[1])
     optimizer = torch.optim.Adam(network.parameters(), lr=LEARNING_RATE)
     loss_function = nn.MSELoss()
     validation_inputs, validation_targets = _windows(inputs, targets, validation)
-    generator = torch.Generator().manual_seed(SEED)
+    generator = torch.Generator().manual_seed(seed)
 
     best_loss, best_epoch, best_state = np.inf, 0, None
     for epoch in range(1, MAX_EPOCHS + 1):

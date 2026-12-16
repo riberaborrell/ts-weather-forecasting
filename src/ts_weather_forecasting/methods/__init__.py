@@ -20,3 +20,7 @@ METHODS: dict[str, type[Method]] = {
         LSTM,
     ]
 }
+
+# Methods with random training; their constructors take a `seed`. The others are
+# deterministic.
+SEEDED_METHODS = {XGBoost.name, LSTM.name}

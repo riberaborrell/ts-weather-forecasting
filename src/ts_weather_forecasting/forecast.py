@@ -30,7 +30,7 @@ from ts_weather_forecasting.core import (
     scores,
 )
 from ts_weather_forecasting.data import STATION
-from ts_weather_forecasting.methods import METHODS
+from ts_weather_forecasting.methods import METHODS, SEEDED_METHODS
 
 TIME_FORMAT = "%Y-%m-%d %H:%M"
 # Hours of observations shown before the present time in the plots.
@@ -49,13 +49,15 @@ def run_methods(
     names: Sequence[str],
     window_days: int,
     console: Console,
+    seed: int = 0,
 ) -> dict[str, Run]:
     """Train each method at `t0`, forecast, and evaluate it, reporting progress."""
     runs = {}
     for name in names:
+        arguments = {"seed": seed} if name in SEEDED_METHODS else {}
         with console.status(f"Training {name} on the data up to {t0:{TIME_FORMAT}}"):
             start = time.perf_counter()
-            runs[name] = run_at(METHODS[name](), dataset, t0, window_days)
+            runs[name] = run_at(METHODS[name](**arguments), dataset, t0, window_days)
             total = time.perf_counter() - start
         fit = runs[name].fit_seconds
         console.print(
@@ -321,6 +323,7 @@ def forecast(
     data_dir: Path = Path("data"),
     plot: bool = False,
     plot_dir: Path = Path("data/plots"),
+    seed: int = 0,
 ) -> dict[str, Run]:
     """Train every method at the present time, forecast 24h, and score the forecasts.
 
@@ -339,6 +342,8 @@ def forecast(
             `evaluation.png` (the daily forecasts over the evaluation window, one
             panel per method).
         plot_dir: Folder of the plots, created if missing.
+        seed: Seed of the methods with random training (XGBoost and LSTM), zero or
+            positive; the other methods are deterministic.
 
     Returns:
         The run of each method.
@@ -348,6 +353,8 @@ def forecast(
         names = selected_methods(methods, methods_excluded)
         if window_days < 1:
             raise ValueError("The evaluation needs at least one day.")
+        if seed < 0:
+            raise ValueError("The seed must be zero or positive.")
     except ValueError as error:
         _exit_with(console, error)
     dataset = data.prepare_dataset(data_dir)
@@ -364,7 +371,7 @@ def forecast(
         f"Training data: {first:{TIME_FORMAT}} to {t0:{TIME_FORMAT}} UTC "
         "(every method trained from scratch)\n"
     )
-    runs = run_methods(dataset, t0, names, window_days, console)
+    runs = run_methods(dataset, t0, names, window_days, console, seed)
     console.print()
     table = forecast_table(dataset, runs)
     _print_forecast(console, table)

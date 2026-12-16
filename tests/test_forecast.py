@@ -6,7 +6,8 @@ import pytest
 
 from conftest import synthetic_dataset
 from ts_weather_forecasting import data, forecast
-from ts_weather_forecasting.core import HOUR, forecast_times, scores
+from ts_weather_forecasting.core import HOUR, forecast_times, run_at, scores
+from ts_weather_forecasting.methods.persistence import Persistence
 
 T0 = "2007-01-10 12:00"
 METHODS = ("persistence", "climatology", "ridge")
@@ -90,6 +91,7 @@ def test_accuracy_table_matches_the_scores(runs):
         ({"present_time": "2006-06-01 12:00"}, "too early"),
         ({"present_time": T0, "methods": ("ridge", "oracle")}, "Unknown methods"),
         ({"present_time": T0, "window_days": 0}, "at least one day"),
+        ({"present_time": T0, "seed": -1}, "zero or positive"),
         ({"present_time": T0, "methods_excluded": ("oracle",)}, "Unknown methods"),
         (
             {"present_time": T0, "methods": ("ridge",), "methods_excluded": ("ridge",)},
@@ -124,6 +126,28 @@ def test_evaluation_series_leaves_skipped_issue_days_missing(runs):
     assert len(series) == 10 * 24
     assert series.iloc[3 * 24 : 4 * 24].isna().all()
     assert series.drop(series.index[3 * 24 : 4 * 24]).notna().all()
+
+
+@pytest.mark.parametrize(("arguments", "seed"), [({}, 0), ({"seed": 7}, 7)])
+def test_seed_reaches_the_methods_with_random_training(
+    data_dir, monkeypatch, arguments, seed
+):
+    seeds = {}
+
+    def record_seed(method, *args):
+        seeds[method.name] = getattr(method, "seed", None)
+        return run_at(Persistence(), *args)  # no slow training
+
+    monkeypatch.setattr(forecast, "run_at", record_seed)
+    forecast.forecast(T0, window_days=1, data_dir=data_dir, **arguments)
+    assert seeds == {
+        "persistence": None,
+        "climatology": None,
+        "ridge": None,
+        "ar": None,
+        "xgboost": seed,
+        "lstm": seed,
+    }
 
 
 def test_plot_saves_both_plots_with_fixed_names(data_dir, tmp_path):
