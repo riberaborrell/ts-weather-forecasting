@@ -1,3 +1,4 @@
+import inspect
 import zipfile
 from pathlib import Path
 
@@ -5,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ts_weather_forecasting import data
+from ts_weather_forecasting import data, evaluate, fetch_data, forecast
 
 HEADER = "STATIONS_ID;MESS_DATUM;QN_9;TT_TU;RF_TU;eor"
 
@@ -135,3 +136,22 @@ def test_download_skips_cached_file(tmp_path, monkeypatch):
         data.download("http://example.invalid/x.zip", destination).read_bytes()
         == b"cached"
     )
+
+
+@pytest.mark.parametrize(
+    ("command", "parameter", "expected"),
+    [
+        (fetch_data.fetch_data, "data_dir", "data"),
+        (fetch_data.fetch_data, "plot_dir", "data/plots"),
+        (forecast.forecast, "data_dir", "data"),
+        (forecast.forecast, "plot_dir", "data/plots"),
+        (evaluate.evaluate, "data_dir", "data"),
+        (evaluate.evaluate, "output", "data/evaluation.csv"),
+    ],
+)
+def test_default_paths_do_not_depend_on_the_working_directory(
+    command, parameter, expected
+):
+    repository = Path(__file__).resolve().parents[1]
+    default = inspect.signature(command).parameters[parameter].default
+    assert default == repository / expected

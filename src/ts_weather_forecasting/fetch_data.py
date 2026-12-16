@@ -1,6 +1,6 @@
 """Download the DWD data of Regensburg once and build the cleaned dataset.
 
-Run with `python -m ts_weather_forecasting.fetch_data` from the repository root.
+Run with `python -m ts_weather_forecasting.fetch_data`.
 """
 
 import sys
@@ -12,7 +12,7 @@ import tyro
 
 from ts_weather_forecasting import data
 from ts_weather_forecasting.core import to_utc
-from ts_weather_forecasting.data import STATION
+from ts_weather_forecasting.data import DATA_DIR, PLOT_DIR, STATION
 
 TEMPERATURE_COLOR = "#1f1f1f"
 BAND_COLOR = "#257de0"
@@ -99,10 +99,10 @@ def plot_daily_mean_temperature(dataset: pd.DataFrame, path: Path) -> None:
 
 
 def fetch_data(
-    data_dir: Path = Path("data"),
+    data_dir: Path = DATA_DIR,
     force: bool = False,
     plot: bool = False,
-    plot_dir: Path = Path("data/plots"),
+    plot_dir: Path = PLOT_DIR,
     start: str | None = None,
     end: str | None = None,
 ) -> None:

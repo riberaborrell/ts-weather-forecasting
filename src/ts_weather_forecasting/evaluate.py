@@ -4,7 +4,7 @@ At each present time `t0`, each method is trained from scratch on the data up to
 `t0` and evaluated on the 30 days after `t0` (see `core.run_at`). The scores are
 pooled over all present times, giving typical scores for the README.
 
-Run with `python -m ts_weather_forecasting.evaluate` from the repository root.
+Run with `python -m ts_weather_forecasting.evaluate`.
 """
 
 from pathlib import Path
@@ -22,6 +22,7 @@ from ts_weather_forecasting.core import (
     run_at,
     scores,
 )
+from ts_weather_forecasting.data import DATA_DIR
 from ts_weather_forecasting.forecast import selected_methods
 from ts_weather_forecasting.methods import METHODS
 
@@ -42,10 +43,10 @@ def present_times(
 
 
 def evaluate(
-    data_dir: Path = Path("data"),
+    data_dir: Path = DATA_DIR,
     step_months: int = 3,
     methods_excluded: tuple[str, ...] = ("lstm",),
-    output: Path = Path("data/evaluation.csv"),
+    output: Path = DATA_DIR / "evaluation.csv",
 ) -> pd.DataFrame:
     """Run the methods at every present time and print the pooled scores.
 

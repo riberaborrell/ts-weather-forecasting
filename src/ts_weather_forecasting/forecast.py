@@ -1,7 +1,7 @@
 """Forecast at a present time: train every method, forecast 24h, score the forecasts.
 
-Run with `python -m ts_weather_forecasting.forecast --present-time "2025-03-14 12:00"`
-from the repository root; `--help` lists the options.
+Run with `python -m ts_weather_forecasting.forecast --present-time "2025-03-14 12:00"`;
+`--help` lists the options.
 """
 
 import time
@@ -29,7 +29,7 @@ from ts_weather_forecasting.core import (
     run_at,
     scores,
 )
-from ts_weather_forecasting.data import STATION
+from ts_weather_forecasting.data import DATA_DIR, PLOT_DIR, STATION
 from ts_weather_forecasting.methods import METHODS, SEEDED_METHODS
 
 TIME_FORMAT = "%Y-%m-%d %H:%M"
@@ -320,9 +320,9 @@ def forecast(
     window_days: int = EVALUATION_DAYS,
     methods: tuple[str, ...] = tuple(METHODS),
     methods_excluded: tuple[str, ...] = (),
-    data_dir: Path = Path("data"),
+    data_dir: Path = DATA_DIR,
     plot: bool = False,
-    plot_dir: Path = Path("data/plots"),
+    plot_dir: Path = PLOT_DIR,
     seed: int = 0,
 ) -> dict[str, Run]:
     """Train every method at the present time, forecast 24h, and score the forecasts.

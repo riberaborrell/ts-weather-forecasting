@@ -15,6 +15,11 @@ STATION = "Regensburg (04104)"
 RECENT_ZIP = "stundenwerte_TU_04104_akt.zip"
 DATASET_NAME = "regensburg_hourly.parquet"
 
+# Anchored to the repository (the package is installed in editable mode), so that
+# the commands use the same folder from any working directory.
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+PLOT_DIR = DATA_DIR / "plots"
+
 # DWD timestamps are continuously UTC from this date on (earlier months are in MEZ).
 START = pd.Timestamp("2004-01-01", tz="UTC")
 MAX_INTERPOLATED_GAP_HOURS = 3
