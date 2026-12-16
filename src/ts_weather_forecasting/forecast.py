@@ -285,7 +285,7 @@ def plot_daily_forecasts(
         bbox_to_anchor=(1, 1),
     )
     figure.suptitle(
-        f"24h Forecasts (issued daily over {window_days} days)",
+        f"24h Forecasts on {t0:%Y-%m-%d} (issued daily over {window_days} days)",
         fontsize=16,
     )
     # Evenly spaced midnights: automatic ticks restart at each month and crowd there.

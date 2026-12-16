@@ -6,44 +6,50 @@ How the `Climatology` baseline in `src/ts_weather_forecasting/methods/climatolog
 
 A climatology forecast ignores the current weather. It predicts the **normal temperature** for the target time of year and time of day, estimated from past years:
 
-> forecast for `t0 + h` = normal temperature at (day of year of `t0 + h`, hour of `t0 + h`)
+$$
+\hat{T}(t_0 + h) = c(t_0 + h) = c_{d,k}
+$$
+
+where $d$ is the day of year and $k$ the hour (UTC) of $t_0 + h$, and $c_{d,k}$ is the normal temperature at that day and hour.
 
 ## Construction
 
-Like every method, the climatology is trained from scratch at each present time `t0`. `fit(view)` builds a table with 366 rows (day of year) and 24 columns (hour, UTC) from the column `temperature_raw` of the view, i.e. from all observations from 2004 up to `t0`. The number of years behind the table therefore grows with `t0`: about 3 for a `t0` in 2007 (the earliest allowed), about 22 for a `t0` in 2026.
+Like every method, the climatology is trained from scratch at each present time $t_0$. `fit(view)` builds a table with 366 rows (day of year) and 24 columns (hour, UTC) from the column `temperature_raw` of the view, i.e. from all observations from 2004 up to $t_0$. The number of years behind the table therefore grows with $t_0$: about 3 for a $t_0$ in 2007 (the earliest allowed), about 22 for a $t_0$ in 2026.
 
-**Step 1: raw means.** Each cell is the mean of all observations up to `t0` at that day of year and hour. Missing hours are skipped.
+**Step 1: raw means.** Each cell is the mean of all observations up to $t_0$ at that day of year and hour. Missing hours are skipped.
 
-```
-cell(day 32, 12:00) = mean of 1 Feb 12:00 UTC in 2004, 2005, ..., up to t0   (3 to 22 values)
-```
+$$
+m_{d,k} = \frac{1}{N_{d,k}} \sum_{t \in \mathcal{T}_{d,k}} T(t)
+$$
 
-**Step 2: smoothing over the days of the year.** With so few values per cell, year-to-year weather noise makes the step-1 values jump from day to day. The true normal changes slowly through the year. Each cell is therefore replaced by the mean of the **same hour** over the 31 days centred on it (day ± 15):
+where $\mathcal{T}_{d,k}$ are the $N_{d,k}$ observed times up to $t_0$ with day of year $d$ and hour $k$. For example, $m_{32,12}$ is the mean of 1 February 12:00 UTC in 2004, 2005, … up to $t_0$ (3 to 22 values).
 
-```
-smoothed(day d, hour k) = mean of cell(d-15, k), ..., cell(d+15, k)
-```
+**Step 2: smoothing over the days of the year.** With so few values per cell, year-to-year weather noise makes the step-1 values jump from day to day. The true normal changes slowly through the year. Each cell is therefore replaced by the mean of the **same hour** over the 31 days centred on it (day $\pm 15$):
+
+$$
+c_{d,k} = \frac{1}{31} \sum_{j=-15}^{15} m_{d+j,k}
+$$
 
 - The smoothing runs **along the days only, separately for each hour**, so the daily cycle (warm afternoons, cold nights) is kept.
-- The window **wraps around the year end**, so 5 January also uses late-December values.
-- Each smoothed cell rests on about 31 × the number of years of observations: about 90 for a `t0` in 2007, about 680 for a `t0` in 2026.
+- The window **wraps around the year end** ($d + j$ is taken modulo 366), so 5 January also uses late-December values.
+- Each smoothed cell rests on about $31 \times$ the number of years of observations: about 90 for a $t_0$ in 2007, about 680 for a $t_0$ in 2026.
 
-**Prediction.** `predict(view)` looks up the table at the 24 target times `t0 + 1h … t0 + 24h`. The table is built once at `t0` and stays fixed while the method forecasts the 30 days after `t0`, so no data after `t0` is used.
+**Prediction.** `predict(view)` looks up the table at the 24 target times $t_0 + 1\text{h}, \dots, t_0 + 24\text{h}$. The table is built once at $t_0$ and stays fixed while the method forecasts the 30 days after $t_0$, so no data after $t_0$ is used.
 
 ### Details and limitations
 
-- **Short histories are noisy.** For an early `t0`, each cell is an average over only a few years, so the table still carries some weather of those particular years. This is why `t0` starts in 2007: with at least 3 years of data, every day of the year is covered.
+- **Short histories are noisy.** For an early $t_0$, each cell is an average over only a few years, so the table still carries some weather of those particular years. This is why $t_0$ starts in 2007: with at least 3 years of data, every day of the year is covered.
 - **Day 366** only exists in leap years, so it has fewer values per hour than the other days. The smoothing evens this out.
 - **Leap years shift the calendar by one day** (1 March is day 61 instead of day 60). With a 31-day window this is negligible.
 - **Smoothing damps the seasonal peaks slightly.** A 31-day moving average reduces the amplitude of the annual cycle by about 1.2 %, i.e. about 0.1 °C at mid-summer and mid-winter for an amplitude of ±10 °C.
-- **No trend.** The table is a plain average of all years up to `t0`. If recent years are warmer than the earlier ones, the climatology is biased low. This is known as climate drift. WeatherBench 2 notes the same effect and does not correct for it either.
+- **No trend.** The table is a plain average of all years up to $t_0$. If recent years are warmer than the earlier ones, the climatology is biased low. This is known as climate drift. WeatherBench 2 notes the same effect and does not correct for it either.
 - Missing values are **skipped**, not filled with interpolated values: only real observations enter the mean.
 
 ## Results
 
 Pooled over 80 present times (the 1st of every 3rd month at 12:00 UTC, 2007–2026), from `python -m ts_weather_forecasting.evaluate`:
 
-| MAE °C | Forecast at `t0` | 30 days after `t0` |
+| MAE °C | Forecast at $t_0$ | 30 days after $t_0$ |
 |---|---|---|
 | Persistence | 2.60 | 2.47 |
 | Climatology | 3.23 | 3.20 |
