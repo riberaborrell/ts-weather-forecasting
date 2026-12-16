@@ -11,14 +11,12 @@ import pandas as pd
 import tyro
 
 from ts_weather_forecasting import data
+from ts_weather_forecasting.colors import BLACK, BLUE
 from ts_weather_forecasting.core import to_utc
-from ts_weather_forecasting.data import DATA_DIR, PLOT_DIR, STATION
-
-TEMPERATURE_COLOR = "#1f1f1f"
-BAND_COLOR = "#257de0"
+from ts_weather_forecasting.data import DATA_DIR, PLOT_DIR
 
 
-def plot_period(
+def get_period(
     dataset: pd.DataFrame, start: str | None = None, end: str | None = None
 ) -> tuple[pd.Timestamp, pd.Timestamp]:
     """The period of the hourly plot: by default the last year of the dataset.
@@ -39,9 +37,9 @@ def plot_period(
 
 
 def _style(axes, title: str) -> None:
-    axes.set_title(title, loc="left", fontsize=12)
-    axes.set_ylabel("temperature (°C)")
-    axes.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+    axes.set_title(title, fontsize=16)
+    axes.set_ylabel("Temperature (°C)", fontsize=12)
+    axes.grid(axis="y", linewidth=0.8)
     axes.spines[["top", "right"]].set_visible(False)
 
 
@@ -51,15 +49,16 @@ def plot_temperature(
     """Save a PNG of the hourly raw temperature between `first` and `last`."""
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.dates import DAYS_PER_MONTH, AutoDateFormatter
 
     temperature = dataset["temperature_raw"].loc[first:last]
     figure, axes = plt.subplots(figsize=(12, 5), layout="constrained")
-    axes.plot(temperature.index, temperature, color=TEMPERATURE_COLOR, linewidth=0.6)
-    _style(
-        axes,
-        f"{STATION}: hourly temperature, {temperature.index[0]:%Y-%m-%d} to "
-        f"{temperature.index[-1]:%Y-%m-%d} UTC",
-    )
+    axes.plot(temperature.index, temperature, color=BLACK, linewidth=0.6)
+    _style(axes, "Hourly Temperature")
+    # Month ticks read "Jan 2026"; shorter periods keep the automatic day formats.
+    formatter = AutoDateFormatter(axes.xaxis.get_major_locator())
+    formatter.scaled[DAYS_PER_MONTH] = "%b %Y"
+    axes.xaxis.set_major_formatter(formatter)
     figure.savefig(path, dpi=150)
     plt.close(figure)
 
@@ -76,7 +75,7 @@ def plot_daily_mean_temperature(dataset: pd.DataFrame, path: Path) -> None:
         daily.index,
         daily["min"],
         daily["max"],
-        color=BAND_COLOR,
+        color=BLUE,
         alpha=0.45,
         linewidth=0,
         label="daily min to max",
@@ -84,15 +83,11 @@ def plot_daily_mean_temperature(dataset: pd.DataFrame, path: Path) -> None:
     axes.plot(
         daily.index,
         daily["mean"],
-        color=TEMPERATURE_COLOR,
+        color=BLACK,
         linewidth=0.5,
         label="daily mean",
     )
-    _style(
-        axes,
-        f"{STATION}: daily mean temperature, {daily.index[0]:%Y-%m-%d} to "
-        f"{daily.index[-1]:%Y-%m-%d}",
-    )
+    _style(axes, "Daily Mean Temperature")
     axes.legend(frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
     figure.savefig(path, dpi=150)
     plt.close(figure)
@@ -126,7 +121,7 @@ def fetch_data(
     if not plot:
         return
     try:
-        first, last = plot_period(dataset, start, end)
+        first, last = get_period(dataset, start, end)
     except ValueError as error:
         print(f"Error: {error}", file=sys.stderr)
         raise SystemExit(1) from None

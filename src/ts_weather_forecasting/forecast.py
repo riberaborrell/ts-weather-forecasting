@@ -17,6 +17,15 @@ from rich.console import Console
 from rich.table import Table
 
 from ts_weather_forecasting import data
+from ts_weather_forecasting.colors import (
+    BLACK,
+    BLUE,
+    GREEN,
+    ORANGE,
+    PURPLE,
+    SKY_BLUE,
+    VERMILLION,
+)
 from ts_weather_forecasting.core import (
     EVALUATION_DAYS,
     HORIZON,
@@ -35,12 +44,12 @@ from ts_weather_forecasting.methods import METHODS, SEEDED_METHODS
 TIME_FORMAT = "%Y-%m-%d %H:%M"
 # Hours of observations shown before the present time in the plots.
 PLOT_HISTORY_HOURS = 48
-# Categorical colors in registry order (validated for color-vision deficiencies);
-# a fixed slot per method keeps its color when other methods are left out.
-METHOD_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]
-OBSERVED_COLOR = "#1f1f1f"
-PRESENT_TIME_COLOR = "#9c9c9c"
-ISSUE_TIME_COLOR = "#c8c8c8"
+# In registry order: a fixed slot per method keeps its color when other methods are
+# left out. Yellow is not used, as it is hard to see on white.
+METHOD_COLORS = [BLUE, VERMILLION, GREEN, ORANGE, PURPLE, SKY_BLUE]
+OBSERVED_COLOR = BLACK
+PRESENT_TIME_COLOR = "grey"
+ISSUE_TIME_COLOR = "lightgrey"
 
 
 def run_methods(
@@ -180,7 +189,7 @@ def _mark_present_time(axes, t0: pd.Timestamp, label: bool = True) -> None:
     axes.axvline(t0, color=PRESENT_TIME_COLOR, linewidth=1, linestyle="--")
     if label:
         axes.annotate(
-            "present time",
+            "$t_0$ (present time)",
             (t0, 1),
             xycoords=("data", "axes fraction"),
             xytext=(4, -4),
@@ -191,9 +200,9 @@ def _mark_present_time(axes, t0: pd.Timestamp, label: bool = True) -> None:
         )
 
 
-def _style(axes, ylabel: str = "temperature (°C)") -> None:
-    axes.set_ylabel(ylabel)
-    axes.grid(axis="y", color="#e5e5e5", linewidth=0.8)
+def _style(axes) -> None:
+    axes.set_ylabel("Temperature (°C)", fontsize=12)
+    axes.grid(axis="y", linewidth=0.8)
     axes.spines[["top", "right"]].set_visible(False)
 
 
@@ -213,16 +222,14 @@ def plot_forecast(
     _draw(axes, observed, forecasts, linewidth=2)
     _mark_present_time(axes, t0)
     _style(axes)
-    axes.set_title(
-        f"{STATION}: 24h forecasts at {t0:{TIME_FORMAT}} UTC", loc="left", fontsize=12
-    )
+    axes.set_title("24h Forecasts", fontsize=16)
     axes.xaxis.set_major_formatter(DateFormatter("%d %b\n%H:%M", tz="UTC"))
     axes.legend(frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
     figure.savefig(path, dpi=150)
     plt.close(figure)
 
 
-def plot_evaluation(
+def plot_daily_forecasts(
     dataset: pd.DataFrame, runs: dict[str, Run], window_days: int, path: Path
 ) -> None:
     """Save a PNG of the daily forecasts over the evaluation window, a panel per method.
@@ -259,11 +266,10 @@ def plot_evaluation(
                 issue_time, color=ISSUE_TIME_COLOR, linewidth=0.8, linestyle=":"
             )
         _mark_present_time(axes, t0, label=row == 0)
-        _style(axes, ylabel="°C")
+        _style(axes)
         axes.set_title(
             f"{name}: MAE {scores(run.errors)['mae']:.2f} °C",
-            loc="left",
-            fontsize=10,
+            fontsize=14,
             color=_method_color(name),
         )
     panels[0, 0].legend(
@@ -279,11 +285,8 @@ def plot_evaluation(
         bbox_to_anchor=(1, 1),
     )
     figure.suptitle(
-        f"{STATION}: 24h forecasts issued daily at {t0:%H:%M} UTC over the "
-        f"{window_days} days after {t0:{TIME_FORMAT}} UTC, models trained at t0",
-        x=0.01,
-        ha="left",
-        fontsize=12,
+        f"24h Forecasts (issued daily over {window_days} days)",
+        fontsize=16,
     )
     # Evenly spaced midnights: automatic ticks restart at each month and crowd there.
     axes = panels[-1, 0]
@@ -339,8 +342,8 @@ def forecast(
         methods_excluded: Methods to leave out of `methods`.
         data_dir: Folder of the dataset (built by `fetch_data` if missing).
         plot: Save the plots `24h-forecast.png` (the 24h forecast at t0) and
-            `evaluation.png` (the daily forecasts over the evaluation window, one
-            panel per method).
+            `24h-daily-forecasts.png` (the daily forecasts over the evaluation
+            window, one panel per method).
         plot_dir: Folder of the plots, created if missing.
         seed: Seed of the methods with random training (XGBoost and LSTM), zero or
             positive; the other methods are deterministic.
@@ -380,8 +383,12 @@ def forecast(
     if plot:
         plot_dir.mkdir(parents=True, exist_ok=True)
         plot_forecast(dataset, table, t0, plot_dir / "24h-forecast.png")
-        plot_evaluation(dataset, runs, window_days, plot_dir / "evaluation.png")
-        console.print(f"Plots saved in {plot_dir}: 24h-forecast.png, evaluation.png")
+        plot_daily_forecasts(
+            dataset, runs, window_days, plot_dir / "24h-daily-forecasts.png"
+        )
+        console.print(
+            f"Plots saved in {plot_dir}: 24h-forecast.png, 24h-daily-forecasts.png"
+        )
     return runs
 
 
