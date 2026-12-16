@@ -18,14 +18,14 @@ def data_dir(dataset, tmp_path_factory):
     return directory
 
 
-def test_plot_period_defaults_to_the_last_year(dataset):
-    first, last = fetch_data.plot_period(dataset)
+def test_get_period_defaults_to_the_last_year(dataset):
+    first, last = fetch_data.get_period(dataset)
     assert last == dataset.index[-1]
     assert first == last - pd.DateOffset(years=1)
 
 
-def test_plot_period_takes_start_and_end_as_utc(dataset):
-    first, last = fetch_data.plot_period(dataset, "2020-03-01", "2020-04-01 12:00")
+def test_get_period_takes_start_and_end_as_utc(dataset):
+    first, last = fetch_data.get_period(dataset, "2020-03-01", "2020-04-01 12:00")
     assert first == pd.Timestamp("2020-03-01", tz="UTC")
     assert last == pd.Timestamp("2020-04-01 12:00", tz="UTC")
 
@@ -34,9 +34,9 @@ def test_plot_period_takes_start_and_end_as_utc(dataset):
     ("start", "end"),
     [("2020-04-01", "2020-03-01"), ("2030-01-01", "2030-02-01")],
 )
-def test_plot_period_rejects_empty_periods(dataset, start, end):
+def test_get_period_rejects_empty_periods(dataset, start, end):
     with pytest.raises(ValueError, match="plot period"):
-        fetch_data.plot_period(dataset, start, end)
+        fetch_data.get_period(dataset, start, end)
 
 
 def test_plot_saves_both_plots_with_fixed_names(data_dir, tmp_path, capsys):

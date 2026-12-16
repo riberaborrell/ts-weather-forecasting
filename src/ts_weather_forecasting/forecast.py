@@ -336,15 +336,21 @@ def forecast(
 
     Args:
         present_time: Present time t0 in UTC, e.g. "2025-03-14 12:00". It must be on
-            a full hour and have a real observation.
-        window_days: Days after t0 of the evaluation.
-        methods: Methods to run, in the order of the output columns.
-        methods_excluded: Methods to leave out of `methods`.
-        data_dir: Folder of the dataset (built by `fetch_data` if missing).
-        plot: Save the plots `24h-forecast.png` (the 24h forecast at t0) and
-            `24h-daily-forecasts.png` (the daily forecasts over the evaluation
-            window, one panel per method).
-        plot_dir: Folder of the plots, created if missing.
+            a full hour, have a real observation (not missing or interpolated), and
+            lie between 2007-01-01 and `--window-days` days before the last
+            observation.
+        window_days: Length in days of the evaluation after t0.
+        methods: Methods to run, in the order of the output columns, e.g.
+            `--methods ridge xgboost`.
+        methods_excluded: Methods to leave out of `--methods`, e.g. the slowest:
+            `--methods-excluded xgboost lstm`.
+        data_dir: Folder of the dataset (built as by `fetch_data` if missing).
+        plot: Save two plots in the plot folder: `24h-forecast.png` (the last 48h
+            observed, and the 24h forecast of each method next to the observations)
+            and `24h-daily-forecasts.png` (the daily 24h forecasts over the
+            evaluation window, one panel per method with its MAE).
+        plot_dir: Folder of the plots, created if missing. The file names are fixed,
+            so a new run overwrites them.
         seed: Seed of the methods with random training (XGBoost and LSTM), zero or
             positive; the other methods are deterministic.
 

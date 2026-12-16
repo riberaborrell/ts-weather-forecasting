@@ -51,11 +51,13 @@ def evaluate(
     """Run the methods at every present time and print the pooled scores.
 
     Args:
-        data_dir: Folder of the dataset (built by `fetch_data` if missing).
-        step_months: Months between consecutive present times.
-        methods_excluded: Methods to leave out; the LSTM by default, as training it
-            at every present time takes too long.
-        output: CSV file for the scores of every run.
+        data_dir: Folder of the dataset (built as by `fetch_data` if missing).
+        step_months: Months between consecutive present times; a larger step is
+            faster.
+        methods_excluded: Methods to leave out. The LSTM is left out by default, as it
+            takes about 80 min longer; pass the option without values to run every
+            method.
+        output: CSV file for the scores of every run, overwritten by a new run.
 
     Returns:
         One row per (method, present time) with the scores of the forecast at `t0`

@@ -104,14 +104,18 @@ def fetch_data(
     """Download the DWD data of Regensburg once and build the cleaned dataset.
 
     Args:
-        data_dir: Folder for downloads and dataset.
-        force: Download and rebuild even if cached.
-        plot: Save the plots `temperature.png` (hourly, from `start` to `end`) and
-            `daily-mean-temperature.png` (daily mean and min-max band, whole record).
-        plot_dir: Folder of the plots, created if missing.
-        start: Start of the hourly plot in UTC, e.g. "2025-01-01" (default: one
-            year before `end`).
-        end: End of the hourly plot in UTC (default: the last observation).
+        data_dir: Folder for the downloads and the dataset.
+        force: Download and rebuild the dataset even if it is cached, e.g. to get the
+            latest observations.
+        plot: Save two plots in the plot folder: `temperature.png` (hourly temperature
+            from `--start` to `--end`) and `daily-mean-temperature.png` (daily mean
+            with the daily min-max band, over the whole record).
+        plot_dir: Folder of the plots, created if missing. The file names are fixed,
+            so a new run overwrites them.
+        start: Start of the hourly plot in UTC, e.g. "2025-01-01". If not given, one
+            year before the end.
+        end: End of the hourly plot in UTC, e.g. "2025-12-31". If not given, the last
+            observation.
     """
     cached = data.dataset_path(data_dir).exists() and not force
     dataset = data.prepare_dataset(data_dir, force)
